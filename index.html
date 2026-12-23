@@ -79,6 +79,14 @@ body.dim.night #app{filter:brightness(.12)}
 .bar u{position:absolute;top:0;bottom:0;right:0;background:#161616}
 .axis{display:grid;grid-template-columns:10vh minmax(0,1fr) 15vh;gap:1vw;font-size:2.6vh;color:#666}
 .axis div{display:flex;justify-content:space-between}
+.right{display:grid;grid-template-rows:auto minmax(0,1fr);gap:1.6vh;min-height:0}
+#sch{display:grid;gap:.8vh;padding:1.6vh 1.8vw}
+#schH{display:flex;justify-content:space-between;gap:1vw;font-size:2.9vh;color:var(--dim);white-space:nowrap}
+#schH b{color:var(--ink)}
+.bar .em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:2.7vh;line-height:1;color:var(--ink);background:#222}
+.bar .em.x{background:#5a1f1f}
+.bar .now{position:absolute;top:0;bottom:0;width:3px;background:#fff}
+#tl .bar{height:2.8vh}
 /* інтернет */
 #net{grid-template-rows:auto minmax(0,1fr);gap:1.6vh}
 #nStats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1vw}
@@ -96,7 +104,7 @@ body.dim.night #app{filter:brightness(.12)}
       <div id="clock"><div id="time">--:--</div><div id="date"></div></div>
       <div class="side">
         <div class="card" id="hW"><span id="hI"></span><div><div class="big" id="hT">--°</div><div class="lbl" id="hD">завантаження…</div></div></div>
-        <div class="card st" id="hP"><span class="dot"></span><div><div class="t1" id="hPT">Світло…</div><div class="t2" id="hPS"></div></div></div>
+        <div class="card st" id="hP"><span class="dot"></span><div><div class="t1" id="hPT">Світло…</div><div class="t2" id="hPS"></div><div class="t2" id="hPG"></div></div></div>
         <div class="card st" id="hN"><span class="dot"></span><div><div class="t1" id="hNT">—</div><div class="t2" id="hNS">перший тест…</div></div></div>
       </div>
     </section>
@@ -118,7 +126,7 @@ body.dim.night #app{filter:brightness(.12)}
         <div class="kv"><span>За 7 днів</span><b id="p7"></b></div>
         <div class="kv"><span>Батарея</span><b id="pB"></b></div></div>
       </div>
-      <div class="card" id="tl"></div>
+      <div class="right"><div class="card" id="sch"><div id="schH"></div></div><div class="card" id="tl"></div></div>
     </section>
     <!-- ІНТЕРНЕТ -->
     <section class="page" id="net">
@@ -144,6 +152,9 @@ const CFG={
   goodMbps:10,               // нижче — жовтий
   dimAfterSec:60,            // притемнення без дотиків
   homeAfterSec:120,          // повернення на головну
+  api:'https://home-api.yankovdimon.workers.dev', // проксі на Cloudflare
+  group:'29.1',              // група відключень Yasno (дім)
+  outagesEveryMin:5,
   night:[23,7]               // нічні години — притемнення сильніше
 };
 const $=id=>document.getElementById(id);
@@ -256,6 +267,54 @@ function renderPwr(){
 if(navigator.getBattery){navigator.getBattery().then(b=>{bat=b;logPower(b.charging);
   b.onchargingchange=()=>{logPower(b.charging);renderPwr();};b.onlevelchange=renderPwr;renderPwr();}).catch(renderPwr);}else renderPwr();
 setInterval(renderPwr,60e3);
+
+// ----- графік відключень (Yasno через проксі) -----
+let sch=null,schAt=0;
+const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const mt=m=>pad(Math.floor(m/60)%24)+':'+pad(m%60);
+// день шукаємо за датою, а не за назвою: опівночі джерело може ще не перемкнутись
+function schDay(k){if(!sch)return null;const d=new Date();d.setDate(d.getDate()+k);
+  return [sch.today,sch.tomorrow].find(x=>x&&x.date&&x.date.slice(0,10)===dkey(d))||null;}
+const offSlots=d=>d&&d.status==='ScheduleApplies'?d.slots.filter(x=>x.type!=='NotPlanned'):[];
+function schText(){
+  if(!sch)return'графік недоступний';
+  const t=schDay(0),n=schDay(1);
+  if(!t)return'графік ще не оновлено';
+  if(t.status==='EmergencyShutdowns')return'екстрені відключення, графік не діє';
+  if(t.status==='WaitingForSchedule')return'графік очікується';
+  if(t.status!=='ScheduleApplies')return'графік: невідомий стан';
+  // зливаємо сусідні відключення сьогодні + завтра
+  const iv=[];[...offSlots(t).map(x=>[x.start,x.end]),...offSlots(n).map(x=>[x.start+1440,x.end+1440])]
+    .forEach(([a,b])=>{const l=iv[iv.length-1];if(l&&a<=l[1])l[1]=Math.max(l[1],b);else iv.push([a,b]);});
+  const d=new Date(),m=d.getHours()*60+d.getMinutes(),day=x=>x>=1440?'завтра о ':'о ';
+  const cur=iv.find(([a,b])=>a<=m&&m<b);
+  if(cur)return cur[1]===1440&&!(n&&n.status==='ScheduleApplies')?'за графіком нема до кінця доби':'за графіком увімкнуть '+day(cur[1])+mt(cur[1]);
+  const nx=iv.find(([a])=>a>m);
+  return nx?'за графіком вимкнуть '+day(nx[0])+mt(nx[0]):'за графіком відключень нема';
+}
+function renderSch(){
+  if(sch&&Date.now()-schAt>36e5)sch=null; // старше години не показуємо
+  const txt=schText();$('hPG').textContent='Дім: '+txt;
+  const box=$('sch');while(box.children.length>1)box.lastChild.remove();
+  const h=$('schH');h.innerHTML='<b></b><span></span>';h.firstChild.textContent='Графік, група '+CFG.group;
+  if(sch&&sch.updatedOn){const u=new Date(sch.updatedOn);h.lastChild.textContent='оновлено '+pad(u.getDate())+'.'+pad(u.getMonth()+1)+' '+hm(u);}
+  [0,1].forEach(k=>{const d=schDay(k),row=document.createElement('div');row.className='tr';
+    row.innerHTML='<div class="d"></div><div class="bar"></div><div class="s"></div>';const [l,bar,sm]=row.children;
+    l.textContent=k?'Завтра':'Сьог.';sm.style.color='var(--dim)';
+    if(d&&d.status==='ScheduleApplies'){let off=0;offSlots(d).forEach(x=>{const i=document.createElement('i');
+        i.style.left=x.start/14.4+'%';i.style.width=(x.end-x.start)/14.4+'%';if(x.type!=='Definite')i.style.background='var(--warn)';bar.appendChild(i);off+=x.end-x.start;});
+      sm.textContent=off?durS(off*60e3):'0';if(off)sm.style.color='var(--bad)';
+      if(!k){const n=document.createElement('div');n.className='now';const t=new Date();n.style.left=(t.getHours()*60+t.getMinutes())/14.4+'%';bar.appendChild(n);}
+    }else{const e=document.createElement('div'),em=d&&d.status==='EmergencyShutdowns';e.className='em'+(em?' x':'');
+      e.textContent=em?'екстрені, графік не діє':d&&d.status==='WaitingForSchedule'?'очікується':'немає даних';bar.appendChild(e);}
+    box.appendChild(row);});
+}
+async function outages(){
+  try{const q=await fetch(CFG.api+'/outages?group='+CFG.group,{cache:'no-store'});const j=await q.json();
+    if(!q.ok||j.error)throw new Error(j.error);sch=j;if(!j.stale||!schAt)schAt=Date.now();}catch(e){}
+  renderSch();
+}
+renderSch();outages();setInterval(outages,CFG.outagesEveryMin*60e3);setInterval(renderSch,60e3);
 
 // ----- інтернет: тест + історія за 24 год -----
 let hist=[];try{hist=JSON.parse(ls.get('speedHist')||'[]')}catch(e){}
