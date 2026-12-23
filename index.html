@@ -7,68 +7,131 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: спокійний нічний дашборд, видно з 3 метрів
-   IDEA: табло на вокзалі — великі цифри і статуси
-   PICTURE: годинник, що завжди влазить у свою клітинку
-   COLOUR and TYPE: чорний фон, біле, зелений/червоний; Space Grotesk
-   LAYOUT: верх — годинник | погода (вчора/зараз/завтра); низ — світло | графік швидкості */
-:root{--bg:#000;--ink:#f2f2f2;--dim:#8a8a8a;--card:#111;--line:#262626;--ok:#2fd27a;--bad:#ff4d4d;--warn:#ffb020}
+   IDEA: табло на вокзалі — великі цифри і статуси, сторінки під іконками
+   PICTURE: годинник на головній, детальні графіки на своїх сторінках
+   COLOUR and TYPE: чорний фон, біле, зелений/червоний/жовтий для статусів; Space Grotesk
+   LAYOUT: сторінка зверху, панель з 4 іконками знизу */
+:root{--bg:#000;--ink:#f2f2f2;--dim:#8a8a8a;--card:#111;--line:#262626;--ok:#2fd27a;--bad:#ff4d4d;--warn:#ffb020;--acc:#4da3ff}
 *{box-sizing:border-box;min-width:0;margin:0}
 html,body{height:100%;background:var(--bg);color:var(--ink);font-family:"Space Grotesk",system-ui,sans-serif;overflow:hidden;user-select:none}
-.wrap{height:100vh;display:grid;grid-template-rows:minmax(0,1.35fr) minmax(0,1fr);gap:2.4vh;padding:3vh 2.6vw}
-.top,.bot{display:grid;gap:2vw;min-height:0}
-.top{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}
-.bot{grid-template-columns:minmax(0,.8fr) minmax(0,1.6fr)}
+#app{height:100vh;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:1.6vh;padding:2.6vh 2.4vw 1.6vh;transition:filter 2s,transform 1s}
+body.dim #app{filter:brightness(.3)}
+body.dim.night #app{filter:brightness(.12)}
+.page{display:none;min-height:0;height:100%}
+.page.on{display:grid}
 .card{background:var(--card);border-radius:2.6vh;padding:2vh 1.8vw;min-height:0;overflow:hidden}
-/* годинник */
-#clock{display:flex;flex-direction:column;justify-content:center;overflow:hidden}
-#time{font-weight:700;line-height:.92;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
-#date{color:var(--dim);margin-top:.8vh;white-space:nowrap}
-/* погода */
-#wx{display:grid;grid-template-columns:1fr 1.35fr 1fr}
-.wc{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.6vh;padding:0 .6vw}
-.wc+.wc{border-left:1px solid var(--line)}
-.wl{font-size:4vh;color:var(--dim)}
-.wc svg{width:11vh;height:11vh}
-.wc.now svg{width:14vh;height:14vh}
-.wt{font-size:6.2vh;font-weight:700;line-height:1;white-space:nowrap}
-.now .wt{font-size:13vh}
-.wd{font-size:3.4vh;color:var(--dim);line-height:1.2}
+.lbl{font-size:3.4vh;color:var(--dim);line-height:1.25}
+.big{font-weight:700;line-height:1;white-space:nowrap}
+/* панель */
+.nav{display:grid;grid-template-columns:repeat(4,1fr);gap:1vw;height:13vh}
+.nav button{background:none;border:0;border-radius:2vh;color:var(--dim);font:inherit;font-size:3.2vh;display:flex;align-items:center;justify-content:center;gap:1vw;cursor:pointer}
+.nav svg{width:6vh;height:6vh;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nav button.on{background:#1a1a1a;color:var(--ink)}
+.nav button.on svg{stroke:var(--acc)}
 /* статуси */
 .st{display:flex;align-items:center;gap:1.4vw}
-.dot{width:5.5vh;height:5.5vh;border-radius:50%;flex:none;background:var(--dim)}
+.dot{width:4.6vh;height:4.6vh;border-radius:50%;flex:none;background:var(--dim)}
 .ok .dot{background:var(--ok);box-shadow:0 0 2vh var(--ok)}
 .bad .dot{background:var(--bad);box-shadow:0 0 2vh var(--bad);animation:p 1.6s infinite}
 .warn .dot{background:var(--warn)}
 @keyframes p{50%{opacity:.35}}
 @media(prefers-reduced-motion:reduce){.bad .dot{animation:none}}
-.t1{font-size:7vh;font-weight:700;line-height:1.05;white-space:nowrap}
-.t2{font-size:3.6vh;color:var(--dim);line-height:1.3}
-/* мережа */
-#net{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1.6vw;align-items:stretch}
-#net .head{display:flex;align-items:center}
+.t1{font-size:6vh;font-weight:700;line-height:1.05;white-space:nowrap}
+.t2{font-size:3.2vh;color:var(--dim);line-height:1.3}
+/* головна */
+#home{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:2vw}
+#clock{display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+#time{font-weight:700;line-height:.92;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+#date{color:var(--dim);margin-top:.8vh;white-space:nowrap}
+.side{display:grid;grid-template-rows:1.5fr 1fr 1fr;gap:1.6vh;min-height:0}
+#hW{display:flex;align-items:center;gap:1.4vw}
+#hW svg{width:15vh;height:15vh;flex:none}
+#hT{font-size:12vh}
+/* погода */
+#weather{grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:1.6vh}
+#wx{display:grid;grid-template-columns:1fr 1.35fr 1fr}
+.wc{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.4vh;padding:0 .6vw}
+.wc+.wc{border-left:1px solid var(--line)}
+.wc svg{width:8vh;height:8vh}
+.wc.now svg{width:11vh;height:11vh}
+.wt{font-size:5.4vh;font-weight:700;line-height:1;white-space:nowrap}
+.now .wt{font-size:10vh}
+.wd{font-size:3vh;color:var(--dim);line-height:1.2}
+#hours{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:1.6vh 1vw}
+.hr{display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center}
+.hr svg{width:7vh;height:7vh}
+.hr .h{font-size:3vh;color:var(--dim)}
+.hr .tt{font-size:4.4vh;font-weight:700}
+.hr .pp{font-size:2.8vh;color:var(--acc);min-height:3.4vh}
+/* світло */
+#power{grid-template-columns:minmax(0,.9fr) minmax(0,1.6fr);gap:2vw}
+#pL{display:flex;flex-direction:column;justify-content:center;gap:2.4vh}
+#pL .t1{font-size:8vh}
+.kv{display:flex;justify-content:space-between;gap:1vw;font-size:3.4vh;border-top:1px solid var(--line);padding-top:1vh}
+.kv b{white-space:nowrap}
+#tl{display:grid;grid-template-rows:repeat(7,minmax(0,1fr)) auto;gap:.8vh}
+.tr{display:grid;grid-template-columns:10vh minmax(0,1fr) 15vh;align-items:center;gap:1vw;font-size:2.9vh}
+.tr .d{color:var(--dim)}
+.tr .s{text-align:right;white-space:nowrap}
+.bar{position:relative;height:3.6vh;background:#1d3a2a;border-radius:.8vh;overflow:hidden}
+.bar.unk{background:#222}
+.bar i{position:absolute;top:0;bottom:0;background:var(--bad)}
+.bar u{position:absolute;top:0;bottom:0;right:0;background:#161616}
+.axis{display:grid;grid-template-columns:10vh minmax(0,1fr) 15vh;gap:1vw;font-size:2.6vh;color:#666}
+.axis div{display:flex;justify-content:space-between}
+/* інтернет */
+#net{grid-template-rows:auto minmax(0,1fr);gap:1.6vh}
+#nStats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1vw}
+#nStats .card{padding:1.4vh 1.2vw}
+#nStats b{display:block;font-size:5vh;line-height:1.1;white-space:nowrap}
 .fig{position:relative;min-height:0}
 .fig svg{position:absolute;inset:0;width:100%;height:100%}
-.wrap{transition:filter 2s,transform 1s}
-body.dim .wrap{filter:brightness(.3)}
 </style>
 </head>
 <body>
-<div class="wrap" id="app">
-  <div class="top">
-    <div id="clock"><div id="time">--:--</div><div id="date"></div></div>
-    <div class="card" id="wx">
-      <div class="wc"><div class="wl">Вчора</div><span id="yI"></span><div class="wt" id="yT">--</div><div class="wd" id="yD"></div></div>
-      <div class="wc now"><div class="wl">Зараз</div><div style="display:flex;align-items:center;gap:.4vw"><span id="nI"></span><div class="wt" id="nT">--°</div></div><div class="wd" id="nD">завантаження…</div></div>
-      <div class="wc"><div class="wl">Завтра</div><span id="tI"></span><div class="wt" id="tT">--</div><div class="wd" id="tD"></div></div>
-    </div>
-  </div>
-  <div class="bot">
-    <div class="card st" id="pwr"><span class="dot"></span><div><div class="t1" id="pwrT">Світло…</div><div class="t2" id="pwrS"></div></div></div>
-    <div class="card" id="net">
-      <div class="head st" id="netH"><span class="dot"></span><div><div class="t1" id="netT">—</div><div class="t2" id="netS">перший тест…</div></div></div>
-      <div class="fig"><svg id="chart"></svg></div>
-    </div>
-  </div>
+<div id="app">
+  <main style="min-height:0">
+    <!-- ГОЛОВНА -->
+    <section class="page on" id="home">
+      <div id="clock"><div id="time">--:--</div><div id="date"></div></div>
+      <div class="side">
+        <div class="card" id="hW"><span id="hI"></span><div><div class="big" id="hT">--°</div><div class="lbl" id="hD">завантаження…</div></div></div>
+        <div class="card st" id="hP"><span class="dot"></span><div><div class="t1" id="hPT">Світло…</div><div class="t2" id="hPS"></div></div></div>
+        <div class="card st" id="hN"><span class="dot"></span><div><div class="t1" id="hNT">—</div><div class="t2" id="hNS">перший тест…</div></div></div>
+      </div>
+    </section>
+    <!-- ПОГОДА -->
+    <section class="page" id="weather">
+      <div class="card" id="wx">
+        <div class="wc"><div class="lbl">Вчора</div><span id="yI"></span><div class="wt" id="yT">--</div><div class="wd" id="yD"></div></div>
+        <div class="wc now"><div class="lbl">Зараз</div><div style="display:flex;align-items:center;gap:.4vw"><span id="nI"></span><div class="wt" id="nT">--°</div></div><div class="wd" id="nD"></div></div>
+        <div class="wc"><div class="lbl">Завтра</div><span id="tI"></span><div class="wt" id="tT">--</div><div class="wd" id="tD"></div></div>
+      </div>
+      <div class="card" id="hours"></div>
+    </section>
+    <!-- СВІТЛО -->
+    <section class="page" id="power">
+      <div class="card" id="pL">
+        <div class="st" id="pS"><span class="dot"></span><div class="t1" id="pT">Світло…</div></div>
+        <div class="t2" id="pSince"></div>
+        <div><div class="kv"><span>Без світла за добу</span><b id="p1"></b></div>
+        <div class="kv"><span>За 7 днів</span><b id="p7"></b></div>
+        <div class="kv"><span>Батарея</span><b id="pB"></b></div></div>
+      </div>
+      <div class="card" id="tl"></div>
+    </section>
+    <!-- ІНТЕРНЕТ -->
+    <section class="page" id="net">
+      <div id="nStats"></div>
+      <div class="card fig"><svg id="chart"></svg></div>
+    </section>
+  </main>
+  <nav class="nav" id="nav">
+    <button data-p="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Головна</button>
+    <button data-p="weather"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3"/><path d="M8 2v1.5M2.5 9H1M3.8 4.8l1 1M12.2 4.8l-1 1"/><path d="M9 20h9a4 4 0 0 0 0-8 5.5 5.5 0 0 0-10.4 1.6A3.2 3.2 0 0 0 9 20z"/></svg>Погода</button>
+    <button data-p="power"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Світло</button>
+    <button data-p="net"><svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/></svg>Інтернет</button>
+  </nav>
 </div>
 <script>
 {
@@ -78,26 +141,43 @@ const CFG={
   weatherEveryMin:15,
   speedEveryMin:15,
   speedBytes:2_000_000,      // ~2 МБ на тест ≈ 190 МБ/добу
-  goodMbps:10                // нижче — жовтий
+  goodMbps:10,               // нижче — жовтий
+  dimAfterSec:60,            // притемнення без дотиків
+  homeAfterSec:120,          // повернення на головну
+  night:[23,7]               // нічні години — притемнення сильніше
 };
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
 const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const r=Math.round;
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 const DAYS=['неділя','понеділок','вівторок','середа','четвер','пʼятниця','субота'];
+const DS=['Нд','Пн','Вт','Ср','Чт','Пт','Сб'];
 const MON=['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
+const dur=ms=>{const m=Math.max(0,Math.floor(ms/60e3));return m<60?m+' хв':Math.floor(m/60)+' год '+pad(m%60)+' хв';};
+const DAY=864e5;
+const durS=ms=>{const m=Math.floor(ms/60e3);return m<60?m+'хв':Math.floor(m/60)+'г '+pad(m%60)+'хв';};
 
-// ----- годинник: розмір підганяється під клітинку -----
-function fitClock(){const c=$('clock'),w=c.clientWidth,h=c.clientHeight;
+// ----- сторінки -----
+let page='home';
+function show(p){page=p;
+  document.querySelectorAll('.page').forEach(s=>s.classList.toggle('on',s.id===p));
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
+  fitClock();renderPwr();drawNet();}
+document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>show(b.dataset.p)));
+
+// ----- годинник -----
+function fitClock(){const c=$('clock'),w=c.clientWidth,h=c.clientHeight;if(!w)return;
   const fs=Math.min(w/3.05,h/1.3);$('time').style.fontSize=fs+'px';$('date').style.fontSize=Math.max(14,fs*.2)+'px';}
 function tick(){const d=new Date();$('time').textContent=hm(d);$('date').textContent=DAYS[d.getDay()]+', '+d.getDate()+' '+MON[d.getMonth()];}
 tick();setInterval(tick,1000);
 const roClock=new ResizeObserver(fitClock);roClock.observe($('clock'));
 
-// ----- погода: вчора / зараз / завтра (Open-Meteo, без ключа) -----
+// ----- погода (Open-Meteo, без ключа) -----
 const SUN='<circle cx="32" cy="32" r="12" fill="#ffc83d"/><g stroke="#ffc83d" stroke-width="4" stroke-linecap="round">'+[0,45,90,135,180,225,270,315].map(a=>`<line x1="32" y1="8" x2="32" y2="14" transform="rotate(${a} 32 32)"/>`).join('')+'</g>';
+const MOON='<path d="M40 14a18 18 0 1 0 12 30 15 15 0 0 1-12-30z" fill="#e8e3c4"/>';
 const CLOUD='<path d="M18 46h28a10 10 0 0 0 0-20 14 14 0 0 0-27 3 9 9 0 0 0-1 17z" fill="#c9d1dc"/>';
-const ico=k=>{let s=k==='sun'?SUN:k==='part'?'<g transform="translate(-8 -8) scale(.8)">'+SUN+'</g>'+CLOUD:CLOUD;
+const ico=(k,night)=>{const S=night?MOON:SUN;let s=k==='sun'?S:k==='part'?'<g transform="translate(-8 -8) scale(.8)">'+S+'</g>'+CLOUD:CLOUD;
   if(k==='rain')s+='<g stroke="#4da3ff" stroke-width="3" stroke-linecap="round"><line x1="24" y1="51" x2="21" y2="59"/><line x1="33" y1="51" x2="30" y2="59"/><line x1="42" y1="51" x2="39" y2="59"/></g>';
   if(k==='snow')s+='<g fill="#fff"><circle cx="23" cy="55" r="2.6"/><circle cx="33" cy="58" r="2.6"/><circle cx="43" cy="55" r="2.6"/></g>';
   if(k==='storm')s+='<path d="M34 46l-7 10h6l-3 8 10-12h-6l3-6z" fill="#ffc83d"/>';
@@ -106,41 +186,78 @@ const ico=k=>{let s=k==='sun'?SUN:k==='part'?'<g transform="translate(-8 -8) sca
 function wmo(c){if(c===0)return['sun','ясно'];if(c<=2)return['part','мінлива хмарність'];if(c===3)return['cloud','хмарно'];
   if(c<=48)return['fog','туман'];if(c<=57)return['rain','мряка'];if(c<=67)return['rain','дощ'];
   if(c<=77)return['snow','сніг'];if(c<=82)return['rain','злива'];if(c<=86)return['snow','снігопад'];return['storm','гроза'];}
-const r=Math.round,rng=(a,b)=>`${r(a)}…${r(b)}°`;
+const rng=(a,b)=>`${r(a)}…${r(b)}°`;
 async function weather(){
   try{
-    const u=`https://api.open-meteo.com/v1/forecast?latitude=${CFG.lat}&longitude=${CFG.lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum&timezone=auto&past_days=1&forecast_days=2&wind_speed_unit=ms`;
-    const j=await (await fetch(u,{cache:'no-store'})).json(),c=j.current,d=j.daily; // d[0]=вчора, d[1]=сьогодні, d[2]=завтра
-    const [nk,nt]=wmo(c.weather_code);
-    $('nI').innerHTML=ico(nk);$('nT').textContent=r(c.temperature_2m)+'°';
+    const u=`https://api.open-meteo.com/v1/forecast?latitude=${CFG.lat}&longitude=${CFG.lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,weather_code,precipitation_probability,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum&timezone=auto&past_days=1&forecast_days=2&wind_speed_unit=ms`;
+    const j=await (await fetch(u,{cache:'no-store'})).json(),c=j.current,d=j.daily,h=j.hourly; // d[0]=вчора, d[1]=сьогодні, d[2]=завтра
+    const [nk,nt]=wmo(c.weather_code),night=!c.is_day;
+    const [tk,tt]=wmo(d.weather_code[2]),[yk,yt]=wmo(d.weather_code[0]);
+    // головна
+    $('hI').innerHTML=ico(nk,night);$('hT').textContent=r(c.temperature_2m)+'°';
+    $('hD').textContent=`${nt} · відчув. ${r(c.apparent_temperature)}° · завтра ${rng(d.temperature_2m_min[2],d.temperature_2m_max[2])}`;
+    // сторінка погоди
+    $('nI').innerHTML=ico(nk,night);$('nT').textContent=r(c.temperature_2m)+'°';
     $('nD').textContent=`${nt} · відчув. ${r(c.apparent_temperature)}° · ${r(c.wind_speed_10m)} м/с`;
-    const [yk,yt]=wmo(d.weather_code[0]);
     $('yI').innerHTML=ico(yk);$('yT').textContent=rng(d.temperature_2m_min[0],d.temperature_2m_max[0]);
     $('yD').textContent=d.precipitation_sum[0]>0?`${yt} · ${d.precipitation_sum[0]} мм`:yt;
-    const [tk,tt]=wmo(d.weather_code[2]);
     $('tI').innerHTML=ico(tk);$('tT').textContent=rng(d.temperature_2m_min[2],d.temperature_2m_max[2]);
     $('tD').textContent=`${tt} · опади ${d.precipitation_probability_max[2]??0}%`;
-  }catch(e){$('nD').textContent='погода недоступна';}
+    // погодинно: наступні 12 годин
+    const i0=Math.max(0,h.time.indexOf(c.time.slice(0,13)+':00'));
+    $('hours').innerHTML='';
+    for(let i=i0+1;i<=i0+12&&i<h.time.length;i++){
+      const [k]=wmo(h.weather_code[i]),pp=h.precipitation_probability[i];
+      const el=document.createElement('div');el.className='hr';
+      el.innerHTML=`<div class="h"></div>${ico(k,!h.is_day[i])}<div class="tt"></div><div class="pp"></div>`;
+      el.querySelector('.h').textContent=h.time[i].slice(11,13);
+      el.querySelector('.tt').textContent=r(h.temperature_2m[i])+'°';
+      el.querySelector('.pp').textContent=pp>=20?pp+'%':'';
+      $('hours').appendChild(el);
+    }
+  }catch(e){$('hD').textContent='погода недоступна';$('nD').textContent='погода недоступна';}
 }
 weather();setInterval(weather,CFG.weatherEveryMin*60e3);
 
-// ----- світло (через статус заряджання) -----
-const ago=ms=>{const m=Math.floor(ms/60e3);return m<60?m+' хв':Math.floor(m/60)+' год '+(m%60)+' хв';};
-let bat=null;
-function power(){
-  if(!bat){$('pwr').className='card st warn';$('pwrT').textContent='Світло: ?';$('pwrS').textContent='браузер не дає статус батареї';return;}
-  const now=Date.now(),on=bat.charging;
-  if(ls.get('pwrState')!==String(on)){ls.set('pwrState',String(on));ls.set('pwrSince',String(now));}
-  const since=+ls.get('pwrSince')||now;
-  $('pwr').className='card st '+(on?'ok':'bad');
-  $('pwrT').textContent=on?'Світло є':'Світла нема';
-  $('pwrS').textContent=`${on?'є':'нема'} вже ${ago(now-since)} · батарея ${r(bat.level*100)}%`;
+// ----- світло: статус заряджання + журнал -----
+let bat=null,plog=[];try{plog=JSON.parse(ls.get('pwrLog')||'[]')}catch(e){}
+function logPower(on){const last=plog[plog.length-1];
+  if(!last||last.on!==on){plog.push({t:Date.now(),on});plog=plog.filter(x=>x.t>Date.now()-14*DAY);ls.set('pwrLog',JSON.stringify(plog));}}
+// інтервали без світла, обрізані до [a,b]
+function outs(a,b){const res=[];
+  plog.forEach((x,i)=>{if(x.on)return;const s=x.t,e=plog[i+1]?plog[i+1].t:Date.now();
+    const s2=Math.max(s,a),e2=Math.min(e,b);if(e2>s2)res.push([s2,e2]);});return res;}
+const offMs=(a,b)=>outs(a,b).reduce((s,[x,y])=>s+y-x,0);
+function renderPwr(){
+  if(!bat){['hP','pS'].forEach(id=>$(id).className=(id==='hP'?'card ':'')+'st warn');
+    $('hPT').textContent=$('pT').textContent='Світло: ?';$('hPS').textContent=$('pSince').textContent='браузер не дає статус батареї';return;}
+  const on=bat.charging,now=Date.now(),last=plog[plog.length-1],since=last?last.t:now;
+  const cls=on?'ok':'bad',txt=on?'Світло є':'Світла нема',st=`${on?'є':'нема'} вже ${dur(now-since)}`;
+  $('hP').className='card st '+cls;$('hPT').textContent=txt;$('hPS').textContent=st+` · батарея ${r(bat.level*100)}%`;
+  $('pS').className='st '+cls;$('pT').textContent=txt;$('pSince').textContent=st+' (з '+hm(new Date(since))+')';
+  $('p1').textContent=dur(offMs(now-DAY,now));$('p7').textContent=dur(offMs(now-7*DAY,now));$('pB').textContent=r(bat.level*100)+'%';
+  if(page!=='power')return;
+  // 7 днів: кожен рядок — доба 00:00–24:00
+  const first=plog.length?plog[0].t:now,tl=$('tl');tl.innerHTML='';
+  for(let k=6;k>=0;k--){
+    const d0=new Date();d0.setHours(0,0,0,0);d0.setDate(d0.getDate()-k);const a=d0.getTime(),b=a+DAY;
+    const row=document.createElement('div');row.className='tr';
+    const dl=document.createElement('div');dl.className='d';dl.textContent=k===0?'Сьог.':DS[d0.getDay()]+' '+d0.getDate();
+    const bar=document.createElement('div');bar.className='bar'+(b<first?' unk':'');
+    if(a<first&&first<b){const u=document.createElement('i');u.style.cssText=`left:0;width:${(first-a)/DAY*100}%;background:#222`;bar.appendChild(u);}
+    outs(a,b).forEach(([x,y])=>{const i=document.createElement('i');i.style.left=(x-a)/DAY*100+'%';i.style.width=Math.max(.4,(y-x)/DAY*100)+'%';bar.appendChild(i);});
+    if(k===0){const u=document.createElement('u');u.style.width=(b-now)/DAY*100+'%';bar.appendChild(u);}
+    const sm=document.createElement('div');sm.className='s';const off=offMs(a,b);
+    sm.textContent=b<first?'—':off?durS(off):'0';sm.style.color=off?'var(--bad)':'var(--dim)';
+    row.append(dl,bar,sm);tl.appendChild(row);
+  }
+  tl.insertAdjacentHTML('beforeend','<div class="axis"><span></span><div><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div><span></span></div>');
 }
-if(navigator.getBattery){navigator.getBattery().then(b=>{bat=b;b.onchargingchange=power;b.onlevelchange=power;power();}).catch(power);}else power();
-setInterval(power,60e3);
+if(navigator.getBattery){navigator.getBattery().then(b=>{bat=b;logPower(b.charging);
+  b.onchargingchange=()=>{logPower(b.charging);renderPwr();};b.onlevelchange=renderPwr;renderPwr();}).catch(renderPwr);}else renderPwr();
+setInterval(renderPwr,60e3);
 
 // ----- інтернет: тест + історія за 24 год -----
-const DAY=864e5;
 let hist=[];try{hist=JSON.parse(ls.get('speedHist')||'[]')}catch(e){}
 const save=()=>{hist=hist.filter(p=>p.t>Date.now()-DAY);ls.set('speedHist',JSON.stringify(hist));};
 async function speed(){
@@ -155,60 +272,64 @@ async function speed(){
       p.m=+(b*8/((performance.now()-t1)/1000)/1e6).toFixed(1);
     }catch(e){p.m=0;}
   }
-  hist.push(p);save();netShow();
+  hist.push(p);save();renderNet();
 }
-function netShow(){
+const fmt=v=>v>=100?String(r(v)):String(v);
+function renderNet(){
   const last=hist[hist.length-1];
-  if(!last){draw();return;}
-  const ok=last.m>0,v=last.m;
-  $('netH').className='head st '+(!ok?'bad':v>=CFG.goodMbps?'ok':'warn');
-  $('netT').textContent=ok?(v>=100?r(v):v)+' Мбіт/с':'Інтернету нема';
+  if(last){const ok=last.m>0,v=last.m;
+    $('hN').className='card st '+(!ok?'bad':v>=CFG.goodMbps?'ok':'warn');
+    $('hNT').textContent=ok?fmt(v)+' Мбіт/с':'Інтернету нема';
+    $('hNS').textContent=(last.p!=null?'пінг '+last.p+' мс · ':'')+'о '+hm(new Date(last.t));}
   const good=hist.filter(x=>x.m>0),avg=good.length?good.reduce((s,x)=>s+x.m,0)/good.length:0;
   const down=hist.filter(x=>x.m===0).length*CFG.speedEveryMin;
-  $('netS').innerHTML='';
-  [(last.p!=null?'пінг '+last.p+' мс · ':'')+'о '+hm(new Date(last.t)),
-   'сер. за добу '+r(avg)+' Мбіт/с',
-   down?'без інтернету ≈ '+ago(down*60e3):'збоїв не було'].forEach(t=>{const d=document.createElement('div');d.textContent=t;$('netS').appendChild(d);});
-  draw();
+  const S=[['Зараз',last?(last.m>0?fmt(last.m):'нема'):'—'],['Пінг',last&&last.p!=null?last.p+' мс':'—'],
+    ['Середня',good.length?r(avg):'—'],['Мін / макс',good.length?r(Math.min(...good.map(x=>x.m)))+' / '+r(Math.max(...good.map(x=>x.m))):'—'],
+    ['Без інтернету',down?dur(down*60e3):'0']];
+  $('nStats').innerHTML='';
+  S.forEach(([k,v])=>{const c=document.createElement('div');c.className='card';const l=document.createElement('div');l.className='lbl';l.textContent=k;
+    const b=document.createElement('b');b.textContent=v;c.append(l,b);$('nStats').appendChild(c);});
+  drawNet();
 }
-function draw(){
+function drawNet(){
   const s=$('chart'),W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
-  const now=Date.now(),t0=now-DAY,padB=Math.max(14,H*.13),padT=6,ch=H-padB-padT;
+  const now=Date.now(),t0=now-DAY,padB=Math.max(16,H*.09),padT=8,ch=H-padB-padT;
   const max=Math.max(10,...hist.map(p=>p.m))*1.1,step=max>200?100:max>60?25:10;
-  const X=t=>(t-t0)/DAY*W,Y=m=>padT+ch-m/max*ch,fs=Math.max(11,H*.1);
+  const X=t=>(t-t0)/DAY*W,Y=m=>padT+ch-m/max*ch,fs=Math.max(12,H*.06);
   let g='';
-  for(let v=step;v<max;v+=step)g+=`<line x1="0" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="#262626"/><text x="${W-2}" y="${Y(v)-3}" fill="#666" font-size="${fs}" text-anchor="end">${v}</text>`;
+  for(let v=step;v<max;v+=step)g+=`<line x1="0" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="#262626"/><text x="${W-4}" y="${Y(v)-4}" fill="#666" font-size="${fs}" text-anchor="end">${v} Мбіт/с</text>`;
   const d0=new Date(t0);d0.setMinutes(0,0,0);
-  for(let t=d0.getTime()+36e5;t<now;t+=36e5){const h=new Date(t).getHours();if(h%6||X(t)<fs*2.2||X(t)>W-fs*2.2)continue;
-    g+=`<line x1="${X(t)}" x2="${X(t)}" y1="${padT}" y2="${padT+ch}" stroke="#262626"/><text x="${X(t)}" y="${H-2}" fill="#666" font-size="${fs}" text-anchor="middle">${pad(h)}:00</text>`;}
-  // лінія з розривами, якщо пропуск > 2 інтервалів
+  for(let t=d0.getTime()+36e5;t<now;t+=36e5){const h=new Date(t).getHours();if(h%3||X(t)<fs*1.6||X(t)>W-fs*1.6)continue;
+    g+=`<line x1="${X(t)}" x2="${X(t)}" y1="${padT}" y2="${padT+ch}" stroke="#262626"/><text x="${X(t)}" y="${H-3}" fill="#666" font-size="${fs}" text-anchor="middle">${pad(h)}:00</text>`;}
   const gap=CFG.speedEveryMin*60e3*2.5;let segs=[],cur=[];
   hist.filter(p=>p.m>0).forEach(p=>{if(cur.length&&p.t-cur[cur.length-1].t>gap){segs.push(cur);cur=[];}cur.push(p);});
   if(cur.length)segs.push(cur);
-  segs.forEach(sg=>{const pts=sg.map(p=>`${X(p.t).toFixed(1)},${Y(p.m).toFixed(1)}`);
-    if(sg.length>1)g+=`<path d="M${pts[0].split(',')[0]},${Y(0)}L${pts.join('L')}L${pts[pts.length-1].split(',')[0]},${Y(0)}Z" fill="rgba(47,210,122,.15)"/>`;
-    g+=sg.length>1?`<polyline points="${pts.join(' ')}" fill="none" stroke="#2fd27a" stroke-width="2.5" stroke-linejoin="round"/>`:`<circle cx="${pts[0].split(',')[0]}" cy="${pts[0].split(',')[1]}" r="3" fill="#2fd27a"/>`;});
-  // збої — червоні риски внизу
-  hist.filter(p=>p.m===0).forEach(p=>{g+=`<rect x="${X(p.t)-2}" y="${Y(0)-ch*.12}" width="4" height="${ch*.12}" fill="#ff4d4d"/>`;});
+  segs.forEach(sg=>{const pts=sg.map(p=>[X(p.t).toFixed(1),Y(p.m).toFixed(1)]);
+    if(sg.length>1)g+=`<path d="M${pts[0][0]},${Y(0)}L${pts.map(q=>q.join(',')).join('L')}L${pts[pts.length-1][0]},${Y(0)}Z" fill="rgba(47,210,122,.15)"/><polyline points="${pts.map(q=>q.join(',')).join(' ')}" fill="none" stroke="#2fd27a" stroke-width="2.5" stroke-linejoin="round"/>`;
+    else g+=`<circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="3" fill="#2fd27a"/>`;});
+  hist.filter(p=>p.m===0).forEach(p=>{g+=`<rect x="${X(p.t)-2}" y="${Y(0)-ch*.1}" width="4" height="${ch*.1}" fill="#ff4d4d"/>`;});
   if(!hist.length)g+=`<text x="${W/2}" y="${H/2}" fill="#666" font-size="${fs*1.3}" text-anchor="middle">збираю дані…</text>`;
   s.innerHTML=g;
 }
-const roChart=new ResizeObserver(draw);roChart.observe($('chart'));
-save();netShow();speed();setInterval(speed,CFG.speedEveryMin*60e3);
+const roChart=new ResizeObserver(drawNet);roChart.observe($('chart'));
+save();renderNet();speed();setInterval(speed,CFG.speedEveryMin*60e3);
 addEventListener('online',speed);addEventListener('offline',speed);
-setInterval(draw,5*60e3);
+setInterval(drawNet,5*60e3);
 
-// ----- екран не гасне + повноекранний режим по тапу -----
+// ----- екран не гасне + повноекранний режим -----
 async function wake(){try{await navigator.wakeLock.request('screen')}catch(e){}}
 wake();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});
 $('app').addEventListener('click',()=>{try{document.documentElement.requestFullscreen()}catch(e){}});
 
-// ----- притемнення через 1 хв без дотиків, тап — повна яскравість -----
-const DIM_AFTER_SEC=60;
-let idle;
-function wakeUp(){document.body.classList.remove('dim');clearTimeout(idle);idle=setTimeout(()=>document.body.classList.add('dim'),DIM_AFTER_SEC*1e3);}
+// ----- притемнення, нічний режим, повернення на головну -----
+const isNight=()=>{const h=new Date().getHours(),[a,b]=CFG.night;return a>b?(h>=a||h<b):(h>=a&&h<b);};
+let tDim,tHome;
+function wakeUp(){document.body.classList.remove('dim');clearTimeout(tDim);clearTimeout(tHome);
+  tDim=setTimeout(()=>{document.body.classList.toggle('night',isNight());document.body.classList.add('dim');},CFG.dimAfterSec*1e3);
+  tHome=setTimeout(()=>{if(page!=='home')show('home');},CFG.homeAfterSec*1e3);}
 ['pointerdown','keydown'].forEach(e=>addEventListener(e,wakeUp));
 wakeUp();
+setInterval(()=>document.body.classList.toggle('night',isNight()),60e3);
 
 // ----- захист AMOLED від вигорання: зсув на кілька пікселів раз на 2 хв -----
 setInterval(()=>{const d=()=>Math.round(Math.random()*8-4);$('app').style.transform=`translate(${d()}px,${d()}px)`;},120e3);
