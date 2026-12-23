@@ -47,6 +47,10 @@ body.dim.night #app{filter:brightness(.12)}
 #hW{display:flex;align-items:center;gap:1.4vw}
 #hW svg{width:15vh;height:15vh;flex:none}
 #hT{font-size:12vh}
+#go{display:none;align-items:center;gap:1.2vw;margin-top:3vh;white-space:nowrap}
+#go.on{display:flex}
+#go svg{width:9vh;height:9vh;flex:none;fill:none;stroke:var(--ok);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#go.mid svg{stroke:var(--warn)}#go.hi svg{stroke:var(--bad)}
 /* погода */
 #weather{grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:1.6vh}
 #wx{display:grid;grid-template-columns:1fr 1.35fr 1fr}
@@ -101,7 +105,7 @@ body.dim.night #app{filter:brightness(.12)}
   <main style="min-height:0">
     <!-- ГОЛОВНА -->
     <section class="page on" id="home">
-      <div id="clock"><div id="time">--:--</div><div id="date"></div></div>
+      <div id="clock"><div id="time">--:--</div><div id="date"></div><div id="go"><svg viewBox="0 0 24 24"><path d="M3 16v-4l2.2-5.2A1.5 1.5 0 0 1 6.6 6h10.8a1.5 1.5 0 0 1 1.4.8L21 12v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3.5 12h17M6 17v2M18 17v2M6.5 14.5h1M16.5 14.5h1"/></svg><div><div class="t1" id="goT"></div><div class="t2" id="goS"></div></div></div></div>
       <div class="side">
         <div class="card" id="hW"><span id="hI"></span><div><div class="big" id="hT">--°</div><div class="lbl" id="hD">завантаження…</div></div></div>
         <div class="card st" id="hP"><span class="dot"></span><div><div class="t1" id="hPT">Світло…</div><div class="t2" id="hPS"></div><div class="t2" id="hPG"></div></div></div>
@@ -155,6 +159,8 @@ const CFG={
   api:'https://home-api.yankovdimon.workers.dev', // проксі на Cloudflare
   group:'29.1',              // група відключень Yasno (дім)
   outagesEveryMin:5,
+  goHours:[14,20],           // коли показувати дорогу додому (будні)
+  goEveryMin:5,
   night:[23,7]               // нічні години — притемнення сильніше
 };
 const $=id=>document.getElementById(id);
@@ -179,7 +185,7 @@ document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',(
 
 // ----- годинник -----
 function fitClock(){const c=$('clock'),w=c.clientWidth,h=c.clientHeight;if(!w)return;
-  const fs=Math.min(w/3.05,h/1.3);$('time').style.fontSize=fs+'px';$('date').style.fontSize=Math.max(14,fs*.2)+'px';}
+  const fs=Math.min(w/3.05,(h-($('go').classList.contains('on')?$('go').offsetHeight+innerHeight*.03:0))/1.3);$('time').style.fontSize=fs+'px';$('date').style.fontSize=Math.max(14,fs*.2)+'px';}
 function tick(){const d=new Date();$('time').textContent=hm(d);$('date').textContent=DAYS[d.getDay()]+', '+d.getDate()+' '+MON[d.getMonth()];}
 tick();setInterval(tick,1000);
 const roClock=new ResizeObserver(fitClock);roClock.observe($('clock'));
@@ -315,6 +321,25 @@ async function outages(){
   renderSch();
 }
 renderSch();outages();setInterval(outages,CFG.outagesEveryMin*60e3);setInterval(renderSch,60e3);
+
+// ----- дорога додому із заторами (TomTom через проксі; адреси лише на сервері) -----
+let go=null,goAt=0;
+const goTime=()=>{const d=new Date(),h=d.getHours(),w=d.getDay();return w>0&&w<6&&h>=CFG.goHours[0]&&h<CFG.goHours[1];};
+function renderGo(){
+  const el=$('go'),ok=go&&goTime()&&Date.now()-goAt<15*60e3; // застарілий час дороги гірший за жодний
+  if(ok){const jam=Math.max(0,go.min-go.free);
+    el.className='on'+(jam>=go.free*.6?' hi':jam>=go.free*.25?' mid':'');
+    $('goT').textContent='Додому '+go.min+' хв';
+    $('goS').textContent=(jam?'затори +'+jam+' хв':'без заторів')+' · приїзд о '+hm(new Date(Date.now()+go.min*60e3));
+  }else el.className='';
+  fitClock();
+}
+async function commute(){
+  if(goTime()){try{const q=await fetch(CFG.api+'/commute',{cache:'no-store'});const j=await q.json();
+    if(q.ok&&j.min>0){go=j;goAt=Date.now();}}catch(e){}}
+  renderGo();
+}
+commute();setInterval(commute,CFG.goEveryMin*60e3);setInterval(renderGo,60e3);
 
 // ----- інтернет: тест + історія за 24 год -----
 let hist=[];try{hist=JSON.parse(ls.get('speedHist')||'[]')}catch(e){}
