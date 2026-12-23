@@ -159,7 +159,8 @@ const CFG={
   api:'https://home-api.yankovdimon.workers.dev', // проксі на Cloudflare
   group:'29.1',              // група відключень Yasno (дім)
   outagesEveryMin:5,
-  goHours:[14,20],           // коли показувати дорогу додому (будні)
+  goHours:[15,19],           // коли показувати дорогу додому (будні)
+  goColor:[35,60],           // хв: менше — зелена, більше — червона, між ними — жовта
   goEveryMin:5,
   night:[23,7]               // нічні години — притемнення сильніше
 };
@@ -328,7 +329,7 @@ const goTime=()=>{const d=new Date(),h=d.getHours(),w=d.getDay();return w>0&&w<6
 function renderGo(){
   const el=$('go'),ok=go&&goTime()&&Date.now()-goAt<15*60e3; // застарілий час дороги гірший за жодний
   if(ok){const jam=Math.max(0,go.min-go.free);
-    el.className='on'+(jam>=go.free*.6?' hi':jam>=go.free*.25?' mid':'');
+    el.className='on'+(go.min>CFG.goColor[1]?' hi':go.min>=CFG.goColor[0]?' mid':'');
     $('goT').textContent='Додому '+go.min+' хв';
     $('goS').textContent=(jam?'затори +'+jam+' хв':'без заторів')+' · приїзд о '+hm(new Date(Date.now()+go.min*60e3));
   }else el.className='';
